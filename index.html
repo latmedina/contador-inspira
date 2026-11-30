@@ -57,6 +57,11 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 .dlg h2{margin:0 0 6px;font-size:24px;color:var(--yellow)}
 .dlg p{margin:0 0 18px;color:var(--soft)}
 .dlg .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#pin{display:block;width:180px;margin:0 auto 6px;font:700 32px Fredoka,system-ui,sans-serif;letter-spacing:.4em;text-align:center;padding:10px 0 10px .4em;border-radius:16px;border:2px solid rgba(201,189,230,.4);background:rgba(0,0,0,.25);color:var(--ink)}
+#pin:focus{outline:none;border-color:var(--yellow)}
+#pin.bad{border-color:#ff8a8a;animation:shake .35s}
+#perr{min-height:1.5em;margin-bottom:10px;color:#ff9f9f;font-size:15px}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 .dlg .danger{background:var(--yellow);color:#241640;border-color:var(--yellow)}
 .side{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,20px)}
 @media (min-width:700px){
@@ -99,12 +104,14 @@ main{min-height:100%;display:flex;flex-direction:column;align-items:center;justi
 <div id="veil" role="dialog" aria-modal="true" aria-labelledby="dt">
   <div class="dlg">
     <h2 id="dt">¿Reiniciar el conteo?</h2>
-    <p>El contador vuelve a 0. Esto no se puede deshacer.</p>
-    <div class="row"><button id="no" type="button">Cancelar</button><button id="yes" class="danger" type="button">Sí, reiniciar</button></div>
+    <p>El contador vuelve a 0. Esto no se puede deshacer. Escribe la clave para continuar.</p>
+    <form id="pf" autocomplete="off"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" aria-label="Clave de 4 dígitos" autocomplete="off"><div id="perr" aria-live="polite"></div>
+    <div class="row"><button id="no" type="button">Cancelar</button><button id="yes" class="danger" type="submit">Sí, reiniciar</button></div></form>
   </div>
 </div>
 <script>
 {
+const CLAVE='2026'; // ← cambia aquí la clave de 4 dígitos
 const KEY='inspira-conteo', SKEY='inspira-sonido';
 const msgs=['¡Bienvenido a Inspira!','¡Qué bueno que viniste!','¡Bienvenida, bienvenido!','¡Prepárate para inspirarte!','¡Adelante, estás en Inspira!','¡Hoy se encienden ideas!'];
 const $=id=>document.getElementById(id);
@@ -145,15 +152,18 @@ function count(){
 btn.addEventListener('click',()=>{count();btn.blur()});
 window.addEventListener('pagehide',save);
 document.addEventListener('keydown',e=>{
-  if(veil.classList.contains('open')){if(e.key==='Escape')veil.classList.remove('open');return}
+  if(veil.classList.contains('open')){if(e.key==='Escape')closeDlg();return}
   if((e.key===' '||e.key==='Enter')&&document.activeElement!==btn&&!e.target.closest('.ctrl')){e.preventDefault();count()}
 });
 undo.addEventListener('click',()=>{if(n>0){n--;save();render()}});
 snd.addEventListener('click',()=>{sound=!sound;save();render()});
-$('reset').addEventListener('click',()=>{veil.classList.add('open');$('no').focus()});
-$('no').addEventListener('click',()=>veil.classList.remove('open'));
-$('yes').addEventListener('click',()=>{n=0;save();render();veil.classList.remove('open');msg.classList.remove('show');hint.textContent='Toca el bombillo cada vez que entre alguien'});
-veil.addEventListener('click',e=>{if(e.target===veil)veil.classList.remove('open')});
+const pin=$('pin'),perr=$('perr');
+function closeDlg(){veil.classList.remove('open');pin.value='';perr.textContent='';pin.classList.remove('bad');pin.blur()}
+$('reset').addEventListener('click',()=>{veil.classList.add('open');pin.value='';perr.textContent='';setTimeout(()=>pin.focus(),50)});
+pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,4);pin.classList.remove('bad');perr.textContent=''});
+$('no').addEventListener('click',closeDlg);
+$('pf').addEventListener('submit',e=>{e.preventDefault();if(pin.value!==CLAVE){pin.classList.remove('bad');void pin.offsetWidth;pin.classList.add('bad');perr.textContent='Clave incorrecta';pin.value='';pin.focus();return}n=0;save();render();closeDlg();msg.classList.remove('show');hint.textContent='Toca el bombillo cada vez que entre alguien'});
+veil.addEventListener('click',e=>{if(e.target===veil)closeDlg()});
 render();
 }
 </script>
